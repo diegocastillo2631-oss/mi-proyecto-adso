@@ -1,0 +1,52 @@
+services:
+
+  app:
+    build: .
+    container_name: mi-flask-app
+    restart: unless-stopped
+    environment:
+      DB_HOST: db
+      DB_USER: appuser
+      DB_PASSWORD: apppassword
+      DB_NAME: mi_basedatos
+    depends_on:
+      - db
+    ports:
+      - "5050:5050"
+    networks:
+      - proxy_network
+
+  db:
+    image: mysql:8.0
+    container_name: mi-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpassword
+      MYSQL_DATABASE: mi_basedatos
+      MYSQL_USER: appuser
+      MYSQL_PASSWORD: apppassword
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+
+  nginx-proxy-manager:
+    image: jc21/nginx-proxy-manager:latest
+    container_name: nginx-proxy-manager
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "81:81"
+      - "443:443"
+    volumes:
+      - npm_data:/data
+      - npm_letsencrypt:/etc/letsencrypt
+    networks:
+      - proxy_network
+
+volumes:
+  mysql_data:
+  npm_data:
+  npm_letsencrypt:
+
+networks:
+  proxy_network:
